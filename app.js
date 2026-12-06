@@ -305,7 +305,7 @@ function viewHost() {
   });
 }
 
-const JOIN_URL = 'https://totaine26.github.io/GeoEQuizz/#/join';
+const JOIN_URL = 'https://totaine26.github.io/GeoEQuiz/#/join';
 
 function joinQrHtml() {
   const url = JOIN_URL;
