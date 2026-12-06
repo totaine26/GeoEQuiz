@@ -305,8 +305,10 @@ function viewHost() {
   });
 }
 
+const JOIN_URL = 'https://totaine26.github.io/GeoEQuizz/#/join';
+
 function joinQrHtml() {
-  const url = location.href.split('#')[0] + '#/join';
+  const url = JOIN_URL;
   let svg = '';
   try {
     const qr = qrcode(0, 'M');
@@ -314,9 +316,7 @@ function joinQrHtml() {
     qr.make();
     svg = qr.createSvgTag({ cellSize: 8, margin: 2, scalable: true });
   } catch (e) { /* bibliothèque QR indisponible : l'adresse reste affichée */ }
-  const warn = location.protocol === 'file:'
-    ? '<p class="error">⚠ Cette page est ouverte en file:// : un téléphone ne pourra pas l\'ouvrir. Ouvrez GeoEQuiz via une adresse http:// du NAS (Web Station).</p>' : '';
-  return `<div class="qr">${svg}</div><p class="tagline" style="margin:8px 0">Flashez le QR code pour rejoindre<br><small>${esc(url)}</small></p>${warn}`;
+  return `<div class="qr">${svg}</div><p class="tagline" style="margin:8px 0">Flashez le QR code pour rejoindre<br><small>${esc(url)}</small></p>`;
 }
 
 function hostLobby(s) {
