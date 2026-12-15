@@ -113,6 +113,7 @@ input { font: inherit; }
 .verdict { font-size: 2.4rem; font-weight: 800; margin: 12px 0; }
 .verdict.ok { color: var(--green-light); }
 .verdict.ko { color: #ff8a73; }
+.verdict.almost { color: #ffad42; }
 
 /* Éditeur */
 .editor { max-width: 900px; margin: 0 auto; width: 100%; padding-top: 50px; }

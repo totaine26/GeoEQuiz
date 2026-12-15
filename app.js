@@ -1,4 +1,4 @@
-// GeoEQuizz - 100 % navigateur. L'hôte est un pair WebRTC (PeerJS), les joueurs s'y connectent directement.
+// GeoEQuiz - 100 % navigateur. L'hôte est un pair WebRTC (PeerJS), les joueurs s'y connectent directement.
 const HOST_ID = 'geoequiz-geoenvironnement-salle';
 const app = document.getElementById('app');
 const LOGO = 'assets/LOGO_GEOENVIRONNEMENT.png';
@@ -8,11 +8,116 @@ const PIE = ['#72b02a', '#0a8fd8', '#3f7a1a', '#1c5fb0', '#9ed04f', '#4cb8f0'];
 const TYPES = { qcm: 'Choix multiple', poll: 'Sondage', open: 'Réponse libre' };
 
 const DEFAULT_QUESTIONS = [
-  { type: 'qcm', text: "Quelle est la capitale de l'Australie ?", answers: ['Sydney', 'Canberra', 'Melbourne', 'Perth'], correct: 1, time: 20 },
-  { type: 'qcm', text: "Quel est le plus long fleuve d'Europe ?", answers: ['Le Danube', 'Le Rhin', 'La Volga', 'La Loire'], correct: 2, time: 20 },
-  { type: 'poll', text: 'Quel moyen de transport utilisez-vous pour venir au travail ?', answers: ['Voiture', 'Transports en commun', 'Vélo', 'À pied'], time: 20 },
-  { type: 'open', text: 'Quel mot vous évoque le mot « environnement » ?', time: 30 },
-  { type: 'qcm', text: 'Quel océan est le plus vaste ?', answers: ['Atlantique', 'Indien', 'Arctique', 'Pacifique'], correct: 3, time: 15 },
+  {
+    "type": "qcm",
+    "text": "Qui a déjà oublié d'aller faire son terrain le jour de son terrain ?",
+    "answers": [
+      "Marie-Laure",
+      "Constance",
+      "Adrien",
+      "Noémie"
+    ],
+    "correct": 3,
+    "time": 20
+  },
+  {
+    "type": "qcm",
+    "text": "Qui a développé une vraie parano des tiques, après en avoir enlevé plus de 36 le même jours ?",
+    "answers": [
+      "Margot",
+      "Romain",
+      "Anne",
+      "Apolline"
+    ],
+    "correct": 1,
+    "time": 20
+  },
+  {
+    "type": "qcm",
+    "text": "Qui a un réussi à approché un renard en lui donnant un peu à manger ?",
+    "answers": [
+      "Constance",
+      "Augustin",
+      "Alison",
+      "Chloé"
+    ],
+    "correct": 0,
+    "time": 15
+  },
+  {
+    "type": "qcm",
+    "text": "Qui est parti faire prélèvements de matériaux inertes d'une ancienne STEP, et se retrouver au milieu d'un bassin de filtration rempli de lingettes et autres déchets venant des wc (bien cracra)",
+    "answers": [
+      "Apolline",
+      "Adien",
+      "Chloé",
+      "Margot"
+    ],
+    "time": 20,
+    "correct": 2
+  },
+  {
+    "type": "poll",
+    "text": "Tu préfères, sur le terrain :",
+    "time": 30,
+    "answers": [
+      "Ne pas trouver où manger",
+      "Ne pas trouver où faire pipi "
+    ]
+  },
+  {
+    "type": "poll",
+    "text": "Tu préfères, relation client :",
+    "answers": [
+      "Un client relou mais qui sait ce qu'il veut",
+      "Un client cool mais qui est totalement perdu"
+    ],
+    "time": 20
+  },
+  {
+    "type": "poll",
+    "text": "Tu préfères, sur le terrain :",
+    "answers": [
+      "Une grosse galère de terrain mais 1 fois par an et jamais rien d'autre ",
+      "Chaque terrain avoir une petite galère systématiquement"
+    ],
+    "time": 20
+  },
+  {
+    "type": "open",
+    "text": "Si tu étais un objet de bureau, lequel serais-tu ? ",
+    "answers": [],
+    "time": 30
+  },
+  {
+    "type": "open",
+    "text": "Quel mot ou phrase t'inquiète le plus au travail ?",
+    "answers": [],
+    "time": 30
+  },
+  {
+    "type": "open",
+    "text": "Quel aliment (ou quelle est la combinaison alimentaire) te vaut des critiques au bureau mais que tu adores ?",
+    "answers": [],
+    "time": 20
+  },
+  {
+    "type": "open",
+    "text": "Quel est le cadeau de noël le plus insolite qu'on t'a fait ?",
+    "answers": [],
+    "time": 30
+  },
+  {
+    "type": "poll",
+    "text": "Tes proches sont-ils capables d'expliquer ton travail ?",
+    "answers": [
+      "Oui, absolument",
+      "Moui, très vaguement",
+      "Non, pas trop",
+      "Le mystère reste entier pour eux"
+    ],
+    "time": 20
+  }
 ];
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -21,6 +126,13 @@ const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; 
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } };
 const getQuestions = () => load('geoe-questions', DEFAULT_QUESTIONS).map((q) => ({ type: 'qcm', ...q }));
 const getScores = () => load('geoe-scores', []);
+const correctAnswers = (q) => Array.isArray(q.correct) ? q.correct : [q.correct];
+const validChoices = (choices, length) => Array.isArray(choices) && choices.length > 0 &&
+  new Set(choices).size === choices.length && choices.every((i) => Number.isInteger(i) && i >= 0 && i < length);
+const answerResult = (choices, correct) => {
+  if (!choices || !choices.every((i) => correct.includes(i))) return 'wrong';
+  return choices.length === correct.length ? 'correct' : 'almost';
+};
 
 function validQuestion(q) {
   if (!q || typeof q.text !== 'string' || !q.text.trim() || !TYPES[q.type]) return false;
@@ -29,7 +141,7 @@ function validQuestion(q) {
   if (q.type === 'open') return true;
   const okAnswers = Array.isArray(q.answers) && q.answers.every((a) => typeof a === 'string' && a.trim());
   if (q.type === 'poll') return okAnswers && q.answers.length >= 2 && q.answers.length <= 6;
-  return okAnswers && q.answers.length === 4 && Number.isInteger(q.correct) && q.correct >= 0 && q.correct < 4;
+  return okAnswers && q.answers.length === 4 && validChoices(correctAnswers(q), q.answers.length);
 }
 const validQuestions = (qs) => Array.isArray(qs) && qs.length > 0 && qs.every(validQuestion);
 
@@ -154,7 +266,7 @@ function publicState(token) {
     endsAt: game.endsAt,
     duration: q ? q.time : 0,
     question: showQ
-      ? { type: q.type, text: q.text, answers: q.answers || [], hasImage: !!q.image, ...(reveal && q.type === 'qcm' ? { correct: q.correct } : {}) } : null,
+      ? { type: q.type, text: q.text, answers: q.answers || [], hasImage: !!q.image, ...(reveal && q.type === 'qcm' ? { correct: correctAnswers(q) } : {}) } : null,
     counts: reveal && q.type !== 'open' ? game.counts : undefined,
     words: reveal && q.type === 'open' ? game.words : undefined,
     answeredCount: players.filter((p) => p.answered).length,
@@ -204,8 +316,9 @@ function revealQuestion() {
   for (const p of game.players.values()) {
     if (p.choice === null) continue;
     if (q.type === 'open') { game.words.push({ name: p.name, text: p.choice }); continue; }
-    game.counts[p.choice]++;
-    if (q.type === 'qcm' && p.choice === q.correct) {
+    if (q.type === 'qcm') p.choice.forEach((i) => game.counts[i]++);
+    else game.counts[p.choice]++;
+    if (q.type === 'qcm' && answerResult(p.choice, correctAnswers(q)) === 'correct') {
       const ratio = Math.min(1, Math.max(0, (p.answeredAt - game.startedAt) / limit));
       p.gained = Math.round(1000 * (1 - ratio / 2));
       p.score += p.gained;
@@ -257,6 +370,9 @@ function onPlayerMessage(conn, m) {
     if (q.type === 'open') {
       value = String(m.text || '').trim().slice(0, 40);
       if (!value) return;
+    } else if (q.type === 'qcm') {
+      if (!validChoices(m.choice, q.answers.length)) return;
+      value = m.choice.slice();
     } else {
       if (!Number.isInteger(m.choice) || m.choice < 0 || m.choice >= q.answers.length) return;
       value = m.choice;
@@ -336,7 +452,7 @@ function hostLobby(s) {
 function answersHtml(s, reveal) {
   const q = s.question;
   return `<div class="answers">${q.answers.map((a, i) => {
-    const cls = reveal ? (i === q.correct ? 'right' : 'dim') : '';
+    const cls = reveal ? (q.correct.includes(i) ? 'right' : 'dim') : '';
     return `<div class="ans a${i} ${cls}"><span class="shape">${SHAPES[i]}</span><span>${esc(a)}</span>${reveal ? `<span class="count">${s.counts[i]}</span>` : ''}</div>`;
   }).join('')}</div>`;
 }
@@ -354,6 +470,7 @@ function hostQuestion(s) {
         <div class="timer" id="timer"><span></span></div>
       </div>
       ${qbox(s)}
+      ${q.type === 'qcm' ? '<p class="tagline">Sélectionnez toutes les bonnes réponses, puis validez.</p>' : ''}
       ${q.type === 'open' ? '<div class="big" style="text-align:center;opacity:.8">✍ Les joueurs écrivent leur réponse…</div>' : answersHtml(s, false)}
       <div style="text-align:center;margin-top:18px"><button class="btn small ghost" id="skip">Terminer la question</button></div>
     </div>`;
@@ -472,27 +589,42 @@ function playerRender(s, answer) {
   if (s.phase === 'lobby') {
     app.innerHTML = mid(`<img class="logo small" src="${LOGO}" alt=""><div class="big" style="font-size:2rem">Vous êtes dans la partie !</div><p class="tagline">En attente du démarrage…</p>`);
   } else if (s.phase === 'question') {
+    const selected = q.type === 'qcm' && chosen !== null ? chosen : [];
     const input = q.type === 'open'
       ? (chosen !== null
         ? `<p class="tagline" style="text-align:center">Votre réponse : <b>${esc(chosen)}</b><br>Envoyée ✔</p>`
         : '<form id="of" class="menu" style="margin:auto;width:100%"><input class="input" id="ot" maxlength="40" placeholder="Votre réponse" autocomplete="off" required><button class="btn blue" type="submit">Envoyer</button></form>')
-      : `<div class="answers">${q.answers.map((a, i) => `<button class="ans a${i} ${chosen === i ? 'chosen' : chosen !== null ? 'dim' : ''}" data-i="${i}" ${chosen !== null ? 'disabled' : ''}><span class="shape">${SHAPES[i]}</span><span>${esc(a)}</span></button>`).join('')}</div>
-        ${chosen !== null ? '<p class="tagline" style="text-align:center;margin:12px 0 0">Réponse envoyée ✔</p>' : ''}`;
+      : `${q.type === 'qcm' && chosen === null ? '<p class="tagline" style="text-align:center;margin:0 0 10px">Sélectionnez toutes les bonnes réponses, puis validez.</p>' : ''}
+        <div class="answers">${q.answers.map((a, i) => `<button class="ans a${i} ${(q.type === 'qcm' ? selected.includes(i) : chosen === i) ? 'chosen' : chosen !== null ? 'dim' : ''}" data-i="${i}" ${q.type === 'qcm' ? `aria-pressed="${selected.includes(i)}"` : ''} ${chosen !== null ? 'disabled' : ''}><span class="shape">${SHAPES[i]}</span><span>${esc(a)}</span></button>`).join('')}</div>
+        ${chosen !== null ? '<p class="tagline" style="text-align:center;margin:12px 0 0">Réponse envoyée ✔</p>' : q.type === 'qcm' ? '<button class="btn blue" id="submit-choices" style="margin-top:12px" disabled>Valider</button>' : ''}`;
     app.innerHTML = `
       <div class="screen player">${head}
         <div class="qsmall"><div class="timer" id="timer" style="width:56px;height:56px;margin:0 auto 8px;font-size:1.3rem"><span style="width:44px;height:44px"></span></div>${s.index + 1}/${s.total} — ${esc(q.text)}${img}</div>
         ${input}
       </div>`;
-    document.querySelectorAll('.ans[data-i]').forEach((b) => { b.onclick = () => answer({ choice: +b.dataset.i }); });
+    document.querySelectorAll('.ans[data-i]').forEach((b) => {
+      b.onclick = () => {
+        const i = +b.dataset.i;
+        if (q.type !== 'qcm') return answer({ choice: i });
+        const index = selected.indexOf(i);
+        if (index === -1) selected.push(i); else selected.splice(index, 1);
+        b.classList.toggle('chosen', index === -1);
+        b.setAttribute('aria-pressed', String(index === -1));
+        document.getElementById('submit-choices').disabled = selected.length === 0;
+      };
+    });
+    const submitChoices = document.getElementById('submit-choices');
+    if (submitChoices) submitChoices.onclick = () => { submitChoices.disabled = true; answer({ choice: selected.slice() }); };
     const of = document.getElementById('of');
     if (of) of.onsubmit = (e) => { e.preventDefault(); answer({ text: document.getElementById('ot').value }); };
     startTimer(s);
   } else if (s.phase === 'reveal') {
     if (q.type === 'qcm') {
-      const ok = chosen === q.correct;
+      const result = answerResult(chosen, q.correct);
+      const ok = result === 'correct';
       app.innerHTML = mid(`
-        <div class="verdict ${ok ? 'ok' : 'ko'}">${chosen === null ? '⏱ Temps écoulé' : ok ? '✔ Bonne réponse !' : '✘ Raté'}</div>
-        ${ok ? `<div class="big">+${s.me.gained} pts</div>` : `<p>Bonne réponse : <b>${esc(q.answers[q.correct])}</b></p>`}
+        <div class="verdict ${ok ? 'ok' : result === 'almost' ? 'almost' : 'ko'}">${chosen === null ? '⏱ Temps écoulé' : ok ? '✔ Bonne réponse !' : result === 'almost' ? 'Presque' : '✘ Raté'}</div>
+        ${ok ? `<div class="big">+${s.me.gained} pts</div>` : `<p>Bonne${q.correct.length > 1 ? 's' : ''} réponse${q.correct.length > 1 ? 's' : ''} : <b>${q.correct.map((i) => esc(q.answers[i])).join(', ')}</b></p>`}
         <p class="tagline">Vous êtes ${rank}${ord} sur ${s.players.length}</p>`);
     } else {
       app.innerHTML = mid(`<div class="verdict ok" style="font-size:1.6rem">${esc(q.text)}</div>${q.type === 'poll' ? pieHtml(s) : cloudHtml(s)}`);
@@ -553,15 +685,15 @@ function adaptType(q, type) {
   const n = type === 'qcm' ? 4 : 2;
   q.answers = (q.answers || []).slice(0, type === 'qcm' ? 4 : 6);
   while (q.answers.length < n) q.answers.push('');
-  if (type === 'qcm') q.correct = 0; else delete q.correct;
+  if (type === 'qcm') q.correct = [0]; else delete q.correct;
 }
 
 function viewEditor() {
   let qs = getQuestions();
-  const optionsHtml = (q, i) => {
+  const optionsHtml = (q) => {
     if (q.type === 'open') return '<p class="tagline">Les joueurs saisissent un texte libre ; les réponses s\'affichent en nuage avec le nom de chaque joueur.</p>';
     const rows = q.answers.map((a, k) => `<div class="opt"><span class="tag a${k}">${SHAPES[k]}</span><input type="text" data-f="a${k}" value="${esc(a)}" placeholder="Réponse ${LETTERS[k]}">
-      ${q.type === 'qcm' ? `<label><input type="radio" name="c${i}" data-f="correct" value="${k}" ${q.correct === k ? 'checked' : ''}> Bonne</label>`
+      ${q.type === 'qcm' ? `<label><input type="checkbox" data-f="correct" value="${k}" ${correctAnswers(q).includes(k) ? 'checked' : ''}> Bonne</label>`
         : (q.answers.length > 2 ? `<button class="btn small ghost" data-act="delopt" data-k="${k}">✕</button>` : '')}</div>`).join('');
     return rows + (q.type === 'poll' && q.answers.length < 6 ? '<button class="btn small ghost" data-act="addopt" style="margin-top:8px">+ Option</button>' : '');
   };
@@ -571,6 +703,7 @@ function viewEditor() {
         <div class="editor">
           <h1 class="brand">Éditeur de <i>questions</i></h1>
           <p class="tagline">Les questions sont enregistrées dans ce navigateur : c'est le poste qui lance la partie qui compte.</p>
+          <p class="tagline">Pour chaque QCM, cochez toutes les bonnes réponses. Les joueurs doivent toutes les sélectionner, sans erreur, pour marquer des points.</p>
           ${qs.map((q, i) => `
             <div class="card qcard" data-i="${i}">
               <div class="qhead"><b>Question ${i + 1}</b>
@@ -582,7 +715,7 @@ function viewEditor() {
               <div class="imgbox">${qimg(q.image, 'edit-img')}
                 <label class="btn small ghost">🖼 ${q.image ? 'Changer l\'illustration' : 'Ajouter une illustration'}<input type="file" accept="image/*" data-f="img" hidden></label>
                 ${q.image ? '<button class="btn small ghost" data-act="rmimg">Retirer</button>' : ''}</div>
-              ${optionsHtml(q, i)}
+              ${optionsHtml(q)}
             </div>`).join('')}
           <div class="toolbar">
             <button class="btn blue" id="add">+ Ajouter</button>
@@ -593,10 +726,10 @@ function viewEditor() {
           </div>
         </div>
       </div>`;
-    document.getElementById('add').onclick = () => { sync(); qs.push({ type: 'qcm', text: '', answers: ['', '', '', ''], correct: 0, time: 20 }); render(); window.scrollTo(0, document.body.scrollHeight); };
+    document.getElementById('add').onclick = () => { sync(); qs.push({ type: 'qcm', text: '', answers: ['', '', '', ''], correct: [0], time: 20 }); render(); window.scrollTo(0, document.body.scrollHeight); };
     document.getElementById('save').onclick = () => {
       sync();
-      if (!validQuestions(qs)) return toast('Vérifiez chaque question : texte, réponses renseignées, temps de 5 à 120 s');
+      if (!validQuestions(qs)) return toast('Vérifiez chaque question : texte, réponses renseignées, au moins une bonne réponse et temps de 5 à 120 s');
       toast(save('geoe-questions', qs) ? 'Questions enregistrées ✔' : 'Espace de stockage insuffisant : retirez des illustrations');
     };
     document.getElementById('export').onclick = () => {
@@ -644,7 +777,7 @@ function viewEditor() {
       q.text = c.querySelector('[data-f=text]').value;
       q.time = +c.querySelector('[data-f=time]').value || 20;
       if (q.type !== 'open') q.answers = [...c.querySelectorAll('input[data-f^=a]')].map((x) => x.value);
-      if (q.type === 'qcm') { const r = c.querySelector('[data-f=correct]:checked'); q.correct = r ? +r.value : 0; }
+      if (q.type === 'qcm') q.correct = [...c.querySelectorAll('[data-f=correct]:checked')].map((r) => +r.value);
     });
   };
   render();
