@@ -396,6 +396,10 @@ function closeHost(peer) {
 }
 
 function viewHost() {
+  if (typeof Peer !== 'function') {
+    app.innerHTML = `<div class="screen center">${backBtn}<p class="error">Le service de connexion n'a pas pu être chargé. Vérifiez votre accès internet et rechargez la page.</p></div>`;
+    return;
+  }
   app.innerHTML = '<div class="screen center"><p class="big" style="font-size:2rem">Création de la salle…</p></div>';
   const peer = new Peer(HOST_ID);
   onLeave(() => closeHost(peer));
@@ -522,7 +526,7 @@ function viewJoin() {
   if (saved) connectPlayer(saved.name, saved.token); else joinForm();
 }
 
-function joinForm(msg) {
+function joinForm(msg, name) {
   const saved = getSession();
   app.innerHTML = `
     <div class="screen center">
@@ -530,7 +534,7 @@ function joinForm(msg) {
       <img class="logo small" src="${LOGO}" alt="">
       <h1 class="brand">Rejoindre la partie</h1>
       <form class="menu" id="f">
-        <input class="input" id="name" maxlength="20" placeholder="Votre nom" autocomplete="off" required value="${saved ? esc(saved.name) : ''}">
+        <input class="input" id="name" maxlength="20" placeholder="Votre nom" autocomplete="off" required value="${esc(name || (saved && saved.name) || '')}">
         <div class="error" id="err">${esc(msg || '')}</div>
         <button class="btn blue" type="submit">Jouer !</button>
       </form>
@@ -542,30 +546,42 @@ function joinForm(msg) {
 }
 
 function connectPlayer(name, token) {
+  if (typeof Peer !== 'function') {
+    joinForm('Le service de connexion n’a pas pu être chargé. Vérifiez votre accès internet et rechargez la page.', name);
+    return;
+  }
   app.innerHTML = '<div class="screen center"><p class="big" style="font-size:2rem">Connexion…</p></div>';
   const peer = new Peer();
   let finished = false;
+  let connected = false;
+  let connectionTimer;
   lastKey = null;
   imgCache = {};
-  onLeave(() => { finished = true; peer.destroy(); });
+  onLeave(() => { finished = true; clearTimeout(connectionTimer); peer.destroy(); });
   const fail = (msg, reset) => {
     if (finished) return;
     finished = true;
+    clearTimeout(connectionTimer);
     if (reset) sessionStorage.removeItem('geoe-player-session');
     peer.destroy();
-    joinForm(msg);
+    joinForm(msg, name);
   };
+  connectionTimer = setTimeout(() => fail('La connexion a expiré. Vérifiez que la salle est ouverte, puis réessayez. Si le problème persiste, essayez un autre réseau Wi-Fi ou les données mobiles.'), 30000);
   peer.on('error', (e) => fail(e.type === 'peer-unavailable' ? 'Aucune partie en cours. Demandez à l\'animateur de la lancer.' : 'Connexion impossible (accès internet requis).'));
+  peer.on('disconnected', () => { if (!connected) fail('Connexion au service interrompue. Vérifiez votre accès internet et réessayez.'); });
   peer.on('open', () => {
     const conn = peer.connect(HOST_ID, { reliable: true });
     conn.on('open', () => conn.send({ t: 'join', name, token }));
     conn.on('close', () => fail('Connexion à la partie perdue. Entrez votre nom pour revenir.'));
+    conn.on('error', () => fail('Impossible de rejoindre la salle. Vérifiez votre connexion ou essayez un autre réseau.'));
     conn.on('data', (m) => {
       if (m.t === 'error') return fail(m.msg, m.reset);
       if (m.t === 'joined') sessionStorage.setItem('geoe-player-session', JSON.stringify({ name, token: m.token }));
       else if (m.t === 'scores') mergeScores(m.rows);
       else if (m.t === 'img') imgCache[m.index] = m.data;
       else if (m.t === 'state' && m.s.me) {
+        connected = true;
+        clearTimeout(connectionTimer);
         m.s.clientOffset = Date.now() - m.s.serverNow;
         playerRender(m.s, (payload) => conn.send({ t: 'answer', ...payload }));
         if (m.s.phase === 'ended') finished = true;
